@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Prospection CGC — Multi-Agents & Superviseur (CCIAK Kaolack)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            cgc: {
+              navy: '#14213d',
+              navyLight: '#1e315c',
+              navyDark: '#0c1527',
+              gold: '#e9a820',
+              goldHover: '#d49515',
+              bg: '#eef2f6',
+              won: '#1b7f4b',
+              late: '#b3261e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    .kanban-col {
+      min-height: 400px;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#eef2f6] text-[#14213d] dark:bg-[#0e1522] dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- CONTENEUR NOTIFICATIONS TOAST -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- ÉCRAN DE SÉLECTION DE PROFIL (AGENT TERRAIN VS SUPERVISEUR PC)        -->
+  <!-- ===================================================================== -->
+  <div id="profile-gate" class="hidden fixed inset-0 z-50 bg-[#14213d]/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-[#18223a] w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto animate-fade">
+      <!-- Bannière institutionnelle -->
+      <div class="bg-gradient-to-r from-[#14213d] to-[#1e315c] text-white p-6 sm:p-7 border-b border-white/10">
+        <div class="flex items-center gap-3.5 mb-2">
+          <div class="w-12 h-12 rounded-2xl bg-[#e9a820] text-[#14213d] flex items-center justify-center font-display font-extrabold text-xl shadow-md shrink-0">
+            CGC
+          </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-[#e9a820] block">CCIAK Kaolack • Outillage Terrain</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Prospection Multi-Agents & Superviseur</h1>
+          </div>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 mt-2">
+          Choisissez votre mode d'utilisation sur cet appareil. Les données sont sauvegardées localement en continu, même sans connexion internet.
+        </p>
+      </div>
+
+      <!-- Choix du rôle -->
+      <div class="p-6 sm:p-7 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button type="button" onclick="selectGateRole('agent')" id="gate-btn-agent" class="text-left p-4 rounded-2xl border-2 border-[#14213d] dark:border-[#e9a820] bg-[#eef2f6]/80 dark:bg-[#0e1522] transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-10 h-10 rounded-xl bg-[#14213d] text-[#e9a820] flex items-center justify-center text-lg">
+                <i class="fa-solid fa-mobile-screen-button"></i>
+              </span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Téléphone</span>
+            </div>
+            <h2 class="font-bold text-base text-[#14213d] dark:text-white">Agent Terrain</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Saisie rapide hors-ligne sur votre téléphone et remontée vers le superviseur.
+            </p>
+          </button>
+
+          <button type="button" onclick="selectGateRole('supervisor')" id="gate-btn-supervisor" class="text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#e9a820] transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-10 h-10 rounded-xl bg-[#e9a820]/20 text-[#e9a820] flex items-center justify-center text-lg">
+                <i class="fa-solid fa-laptop-file"></i>
+              </span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">PC Portable</span>
+            </div>
+            <h2 class="font-bold text-base text-[#14213d] dark:text-white">Superviseur CGC</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Vue consolidée de toute l'équipe, fusion sans doublons et exports globaux.
+            </p>
+          </button>
+        </div>
+
+        <!-- Formulaire Agent -->
+        <form id="gate-form-agent" onsubmit="confirmAgentProfile(event)" class="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-700">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Nom de l'agent *</label>
+              <input type="text" id="gate-agent-name" list="agents-presets" required placeholder="Ex. Fatou Diop" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+              <datalist id="agents-presets">
+                <option value="Fatou Diop">
+                <option value="Moussa Ndiaye">
+                <option value="Mamadou Fall">
+                <option value="Aïssatou Sarr">
+                <option value="Cheikh Tidiane Ba">
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Zone / Tournée affectée</label>
+              <select id="gate-agent-zone" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+                <option value="Kaolack Centre">Kaolack Centre / Marché Central</option>
+                <option value="Médina Baye">Médina Baye</option>
+                <option value="Ndangane">Ndangane</option>
+                <option value="Kahone">Kahone</option>
+                <option value="Ndoffane">Ndoffane</option>
+                <option value="Guinguinéo">Guinguinéo</option>
+                <option value="Kaffrine">Kaffrine</option>
+                <option value="Fatick">Fatick</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <button type="submit" class="w-full sm:w-auto bg-[#14213d] hover:bg-[#1e315c] dark:bg-[#e9a820] dark:text-[#14213d] text-white font-bold px-6 py-3 rounded-xl shadow-md transition cursor-pointer">
+              Démarrer en mode Agent <i class="fa-solid fa-arrow-right ml-1.5"></i>
+            </button>
+          </div>
+        </form>
+
+        <!-- Formulaire Superviseur -->
+        <form id="gate-form-supervisor" onsubmit="confirmSupervisorProfile(event)" class="hidden space-y-4 pt-2 border-t border-slate-200 dark:border-slate-700">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Code PIN Superviseur *</label>
+              <input type="password" id="gate-sup-pin" required maxlength="8" placeholder="••••" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-sm font-bold tracking-widest focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+            </div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-2.5 rounded-xl">
+              <i class="fa-solid fa-key text-[#e9a820] mr-1"></i> Code PIN par défaut : <strong class="text-[#14213d] dark:text-amber-300" id="pin-hint-display">2026</strong> (modifiable dans l'onglet <em>Tarifs & Sync</em>).
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <button type="submit" class="w-full sm:w-auto bg-[#e9a820] hover:bg-[#d49515] text-[#14213d] font-bold px-6 py-3 rounded-xl shadow-md transition cursor-pointer">
+              Ouvrir le Poste Superviseur <i class="fa-solid fa-shield-halved ml-1.5"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER INSTITUTIONNEL & STATUT RÉSEAU / SYNCHRONISATION               -->
+  <!-- ===================================================================== -->
+  <header class="bg-[#14213d] text-white shadow-lg sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Logo & Profil Actif -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#e9a820] to-amber-600 text-[#14213d] flex items-center justify-center font-display font-extrabold text-lg shadow-inner shrink-0">
+            CGC
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">Prospection CGC — CCIAK Kaolack</h1>
+              <!-- Badge Profil actif cliquable pour changer de rôle -->
+              <button onclick="openProfileGate()" title="Changer de profil (Agent / Superviseur)" id="active-profile-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-[#e9a820] border border-[#e9a820]/30 transition cursor-pointer">
+                <i class="fa-solid fa-user-tag"></i>
+                <span id="profile-label-text">Chargement...</span>
+                <i class="fa-solid fa-repeat text-[9px] opacity-75"></i>
+              </button>
+            </div>
+
+            <!-- Barre d'état Réseau + File d'attente Sync -->
+            <div class="flex flex-wrap items-center gap-2.5 mt-1 text-xs">
+              <span id="network-status-badge" class="inline-flex items-center gap-1.5 font-medium text-emerald-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                En ligne
+              </span>
+              <span class="text-white/30">•</span>
+              <span id="sync-queue-badge" class="inline-flex items-center gap-1 text-slate-300">
+                <i class="fa-solid fa-cloud-check text-emerald-400"></i>
+                <span>À jour</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Boutons d'Action Rapide -->
+        <div class="flex items-center gap-2">
+          <!-- Bouton Synchroniser maintenant -->
+          <button onclick="triggerSyncNow()" id="btn-sync-now" title="Synchroniser avec Google Sheets" class="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl border border-white/15 transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-rotate" id="sync-icon"></i>
+            <span class="hidden md:inline" id="btn-sync-text">Synchroniser</span>
+            <span id="pending-counter-pill" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-[#e9a820] text-[#14213d]">0</span>
+          </button>
+
+          <!-- Bouton Transfert Hors-Ligne (.JSON) -->
+          <button onclick="handleOfflineTransferClick()" id="btn-offline-transfer" class="bg-emerald-600/90 hover:bg-emerald-600 text-white font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-export" id="offline-transfer-icon"></i>
+            <span class="hidden sm:inline" id="offline-transfer-text">Exporter lot</span>
+          </button>
+          <input type="file" id="supervisor-json-import" accept=".json" multiple onchange="importAgentBatches(event)" class="hidden">
+
+          <!-- Bouton Nouveau Prospect -->
+          <button onclick="openProspectModal()" class="bg-[#e9a820] hover:bg-[#d49515] text-[#14213d] font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-plus"></i>
+            <span>Prospect</span>
+          </button>
+
+          <!-- Toggle Thème -->
+          <button onclick="toggleTheme()" title="Thème clair / sombre" class="bg-white/10 hover:bg-white/20 text-white w-9 h-9 rounded-xl flex items-center justify-center transition cursor-pointer">
+            <i class="fa-solid fa-moon" id="theme-icon"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- BARRE DE KPIs EN TEMPS RÉEL -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-white/10" id="kpi-bar"></div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION PRINCIPALE (4 ONGLETS) -->
+  <nav class="bg-white dark:bg-[#18223a] border-b border-slate-200 dark:border-slate-800 shadow-xs sticky top-[132px] sm:top-[122px] z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto gap-1.5 py-2">
+      <button onclick="switchTab('pipeline')" data-tab="pipeline" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-[#14213d] text-white dark:bg-[#e9a820] dark:text-[#14213d]">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>Prospects & Pipeline</span>
+      </button>
+      <button onclick="switchTab('team')" data-tab="team" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i class="fa-solid fa-users-viewfinder"></i>
+        <span id="tab-team-label">Performance Équipe</span>
+      </button>
+      <button onclick="switchTab('guide')" data-tab="guide" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i class="fa-solid fa-clipboard-question"></i>
+        <span>Guide d'entretien</span>
+      </button>
+      <button onclick="switchTab('sync')" data-tab="sync" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i class="fa-solid fa-sliders"></i>
+        <span>Tarifs & Sync</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1">
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 1 : PROSPECTS & PIPELINE                                     -->
+    <!-- =================================================================== -->
+    <section id="view-pipeline" class="animate-fade space-y-4">
+      <!-- Barre de filtres et recherche -->
+      <div class="bg-white dark:bg-[#18223a] p-4 rounded-2xl shadow-xs border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+        <div class="flex flex-col lg:flex-row gap-2.5 justify-between">
+          <!-- Recherche -->
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="search" id="search-input" oninput="renderPipeline()" placeholder="Rechercher entreprise, contact, quartier (Médina Baye, Kahone...), téléphone..." class="w-full pl-10 pr-4 py-2.5 bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#e9a820]">
+          </div>
+
+          <!-- Filtres sélectifs -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Filtre par Agent (Uniquement visible en mode Superviseur) -->
+            <select id="filter-agent" onchange="renderPipeline()" class="hidden bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#e9a820]">
+              <option value="">Tous les agents</option>
+            </select>
+
+            <select id="filter-secteur" onchange="renderPipeline()" class="bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#e9a820]">
+              <option value="">Tous secteurs</option>
+              <option>Commerce</option>
+              <option>Boulangerie</option>
+              <option>Restauration / Hébergement</option>
+              <option>Maraîchage / Agropastoral</option>
+              <option>Transport</option>
+              <option>Artisanat</option>
+              <option>Services</option>
+              <option>BTP</option>
+            </select>
+
+            <!-- Export CSV Excel rapide -->
+            <button onclick="exportCSV()" title="Exporter la vue actuelle en CSV pour Excel" class="px-3 py-2.5 rounded-xl bg-[#eef2f6] dark:bg-[#0e1522] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-csv text-emerald-600"></i>
+              <span>CSV</span>
+            </button>
+
+            <!-- Switch Liste / Kanban -->
+            <div class="inline-flex rounded-xl bg-[#eef2f6] dark:bg-[#0e1522] p-1 border border-slate-200 dark:border-slate-700">
+              <button onclick="setViewMode('list')" id="btn-view-list" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer bg-white dark:bg-slate-700 shadow-xs text-[#14213d] dark:text-white">
+                <i class="fa-solid fa-list-ul"></i> Liste
+              </button>
+              <button onclick="setViewMode('kanban')" id="btn-view-kanban" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer text-slate-500 dark:text-slate-400">
+                <i class="fa-solid fa-table-columns"></i> Kanban
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pilules Statuts -->
+        <div id="status-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- VUE LISTE -->
+      <div id="pipeline-list-view" class="space-y-3"></div>
+
+      <!-- VUE KANBAN -->
+      <div id="pipeline-kanban-view" class="hidden overflow-x-auto pb-4">
+        <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-3.5 min-w-[300px]"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 2 : PERFORMANCE ÉQUIPE (CONSOLIDATION SUPERVISEUR / AGENT)   -->
+    <!-- =================================================================== -->
+    <section id="view-team" class="hidden animate-fade space-y-5">
+      <div class="bg-white dark:bg-[#18223a] rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 dark:border-slate-700/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#e9a820]">Suivi & Pilotage Commercial</span>
+            <h2 class="text-xl font-bold mt-0.5" id="team-section-title">Performance comparée des Agents Terrain</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1" id="team-section-subtitle">
+              Vue consolidée des prospects enregistrés, taux de conversion et cotisations mensuelles générées par agent.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="document.getElementById('supervisor-json-import').click()" id="team-import-btn" class="bg-[#14213d] hover:bg-[#1e315c] dark:bg-[#e9a820] dark:text-[#14213d] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-import"></i> Fusionner lots Agents (.JSON)
+            </button>
+            <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-excel"></i> Exporter bilan Excel (.CSV)
+            </button>
+          </div>
+        </div>
+
+        <!-- Tableau comparatif par agent -->
+        <div class="overflow-x-auto mt-5">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-3">Agent Terrain</th>
+                <th class="py-3 px-3">Zone / Tournée</th>
+                <th class="py-3 px-3 text-center">Prospects</th>
+                <th class="py-3 px-3 text-center">En cours (RDV/Prop.)</th>
+                <th class="py-3 px-3 text-center">Gagnés</th>
+                <th class="py-3 px-3 text-center">Taux Conv.</th>
+                <th class="py-3 px-3 text-center">Relances Retard</th>
+                <th class="py-3 px-3 text-right">MRR Acquis / mois</th>
+                <th class="py-3 px-3 text-right">Adhésions (10k)</th>
+              </tr>
+            </thead>
+            <tbody id="team-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+              <!-- Injecté dynamiquement -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 3 : GUIDE D'ENTRETIEN & DIAGNOSTIC TERRAIN                   -->
+    <!-- =================================================================== -->
+    <section id="view-guide" class="hidden animate-fade space-y-5">
+      <div class="bg-white dark:bg-[#18223a] rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 dark:border-slate-700/80">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-700">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#e9a820] mb-1">
+              <i class="fa-solid fa-compass"></i> Méthodologie CGC
+            </span>
+            <h2 class="text-xl font-bold">Guide d'entretien en 6 étapes (11 questions)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Cochez les questions abordées sur le terrain, notez les réponses et transférez le diagnostic vers la fiche du prospect.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 bg-[#eef2f6] dark:bg-[#0e1522] p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div class="flex-1">
+              <label for="guide-prospect-select" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Prospect concerné :</label>
+              <select id="guide-prospect-select" onchange="loadGuideForProspect()" class="w-full sm:w-64 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm font-medium">
+                <option value="">-- Entretien libre (non associé) --</option>
+              </select>
+            </div>
+            <button onclick="resetGuideForm()" class="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition self-end cursor-pointer">
+              <i class="fa-solid fa-eraser mr-1"></i> Effacer
+            </button>
+          </div>
+        </div>
+
+        <!-- Score de diagnostic -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-5 p-4 rounded-2xl bg-gradient-to-r from-[#14213d] to-[#1e315c] text-white">
+          <div class="md:col-span-1 flex flex-col justify-center border-b md:border-b-0 md:border-r border-white/15 pb-3 md:pb-0 md:pr-4">
+            <span class="text-xs text-slate-300 uppercase font-semibold">Maturité / Besoin</span>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="diag-score" class="text-3xl font-extrabold text-[#e9a820]">0%</span>
+              <span id="diag-level" class="text-xs px-2 py-0.5 rounded-full bg-white/15 font-medium">À qualifier</span>
+            </div>
+            <div class="w-full bg-white/15 h-2 rounded-full mt-2 overflow-hidden">
+              <div id="diag-bar" class="bg-[#e9a820] h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white/10 rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs font-semibold text-amber-300 mb-1">
+                <span><i class="fa-solid fa-landmark mr-1"></i> Fiscalité (DGID)</span>
+                <span id="score-fiscal">0/2</span>
+              </div>
+              <p class="text-[11px] text-slate-200">Déclarations à jour, quitus fiscal, prévention des pénalités.</p>
+            </div>
+            <div class="bg-white/10 rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs font-semibold text-emerald-300 mb-1">
+                <span><i class="fa-solid fa-users-gear mr-1"></i> Social (IPRES/CSS)</span>
+                <span id="score-social">0/1</span>
+              </div>
+              <p class="text-[11px] text-slate-200">Contrats de travail et déclaration des employés.</p>
+            </div>
+            <div class="bg-white/10 rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs font-semibold text-sky-300 mb-1">
+                <span><i class="fa-solid fa-book-open mr-1"></i> Gestion & Adhésion</span>
+                <span id="score-compta">0/8</span>
+              </div>
+              <p class="text-[11px] text-slate-200">Gain de temps, accompagnement CCIAK, traitement des objections.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="guide-steps-container" class="space-y-4"></div>
+
+        <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            <i class="fa-solid fa-circle-info text-[#e9a820] mr-1"></i>
+            Le compte-rendu est horodaté et ajouté automatiquement aux notes et à l'historique du prospect.
+          </p>
+          <button onclick="transferDiagnosticToProspect()" class="w-full sm:w-auto bg-[#1b7f4b] hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-file-import"></i>
+            <span>Enregistrer le diagnostic dans la fiche</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 4 : SIMULATEUR TARIFS & CONFIGURATION SYNCHRONISATION        -->
+    <!-- =================================================================== -->
+    <section id="view-sync" class="hidden animate-fade space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- COLONNE GAUCHE : SIMULATEUR TARIFS CGC -->
+        <div class="lg:col-span-5 bg-white dark:bg-[#18223a] rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 dark:border-slate-700/80 space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#e9a820]">Argumentaire Client</span>
+            <h2 class="text-xl font-bold mt-0.5">Simulateur Cotisation CGC</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              À partir de 5 900 FCFA/mois selon le chiffre d'affaires + 10 000 FCFA de droit d'adhésion unique.
+            </p>
+          </div>
+
+          <div class="space-y-2" id="sim-tranches"></div>
+
+          <div class="rounded-2xl bg-[#14213d] text-white p-5 space-y-3">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs uppercase text-slate-300 font-semibold">Cotisation mensuelle :</span>
+              <span class="text-2xl font-extrabold text-[#e9a820]" id="sim-monthly">5 900 FCFA</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-300 border-t border-white/10 pt-2">
+              <span>Soit par jour :</span>
+              <strong class="text-white" id="sim-daily">~197 FCFA / jour</strong>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-300 border-t border-white/10 pt-2">
+              <span>1er versement (Adhésion 10k + 1er mois) :</span>
+              <strong class="text-[#e9a820]" id="sim-first-total">15 900 FCFA</strong>
+            </div>
+            <button onclick="openProspectModal(null, selectedSimTranche)" class="w-full mt-2 bg-[#e9a820] hover:bg-[#d49515] text-[#14213d] font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">
+              + Créer un prospect avec ce tarif
+            </button>
+          </div>
+
+          <!-- Services inclus -->
+          <div class="bg-[#eef2f6]/70 dark:bg-[#0e1522]/70 rounded-xl p-4 space-y-2 text-xs">
+            <h4 class="font-bold text-sm text-[#14213d] dark:text-[#e9a820]">Services inclus CGC / CCIAK :</h4>
+            <ul class="space-y-1.5 text-slate-600 dark:text-slate-300">
+              <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i> Tenue comptable SYSCOHADA et états financiers</li>
+              <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i> Déclarations fiscales DGID & obtention du Quitus fiscal</li>
+              <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i> Contrats de travail, immatriculation IPRES & CSS</li>
+              <li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i> Accompagnement bancaire & soumission marchés publics</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- COLONNE DROITE : CENTRALISATION CLOUD & HORS-LIGNE -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Paramétrage Synchronisation Google Sheets -->
+          <div class="bg-white dark:bg-[#18223a] rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 dark:border-slate-700/80 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Centralisation PC Portable</span>
+                <h2 class="text-xl font-bold mt-0.5">Synchronisation Google Sheets & Lien Agents</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Configurez l'URL du Web App Google Apps Script pour que tous les téléphones remontent automatiquement leurs fiches vers votre ordinateur portable dès qu'ils captent internet.
+                </p>
+              </div>
+            </div>
+
+            <!-- Champ URL Web App -->
+            <div class="space-y-2">
+              <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">URL du Web App Google Apps Script :</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="url" id="sync-webapp-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+                <button onclick="saveSyncUrl()" class="bg-[#14213d] hover:bg-[#1e315c] dark:bg-[#e9a820] dark:text-[#14213d] text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer whitespace-nowrap">
+                  Enregistrer l'URL
+                </button>
+              </div>
+            </div>
+
+            <!-- Générateur de lien pré-configuré pour les téléphones des agents -->
+            <div id="agent-share-link-box" class="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                  <i class="fa-solid fa-link mr-1"></i> Lien de déploiement pré-configuré pour les agents :
+                </span>
+                <button onclick="copyAgentConfigLink()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  <i class="fa-regular fa-copy mr-1"></i> Copier le lien
+                </button>
+              </div>
+              <input type="text" id="generated-agent-link" readonly class="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+              <p class="text-[11px] text-emerald-800 dark:text-emerald-300/90">
+                Envoyez ce lien sur WhatsApp aux agents : dès qu'ils l'ouvrent, l'URL de synchronisation est automatiquement enregistrée sur leur téléphone !
+              </p>
+            </div>
+
+            <!-- Configuration PIN Superviseur (visible en mode Superviseur) -->
+            <div id="supervisor-pin-config" class="hidden pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="text-xs font-bold block">Code PIN Superviseur (PC Portable)</span>
+                <span class="text-[11px] text-slate-500">Protège l'accès à la vue consolidée de toute l'équipe.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" id="new-sup-pin" maxlength="8" placeholder="Nouveau PIN" class="w-28 bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-xs font-bold">
+                <button onclick="updateSupervisorPin()" class="bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">Modifier</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Guide en 4 étapes & Script Google Apps Script prêt à copier -->
+          <div class="bg-white dark:bg-[#18223a] rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 dark:border-slate-700/80 space-y-4">
+            <h3 class="font-bold text-base flex items-center gap-2">
+              <i class="fa-solid fa-book-bookmark text-[#e9a820]"></i>
+              Guide de mise en place (Hébergement Lien + Base Centrale)
+            </h3>
+
+            <ol class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-decimal pl-5">
+              <li><strong>Héberger le lien gratuitement :</strong> Déposez ce fichier HTML sur <strong>Netlify Drop</strong> (app.netlify.com/drop) ou <strong>GitHub Pages</strong> pour obtenir votre lien web permanent (ex: <code>prospection-cgc.netlify.app</code>).</li>
+              <li><strong>Créer la feuille centrale :</strong> Sur votre ordinateur portable, créez un nouveau <strong>Google Sheets</strong> nommé <em>Base Prospection CGC Kaolack</em>.</li>
+              <li><strong>Coller le script serveur :</strong> Dans Google Sheets, cliquez sur <em>Extensions → Apps Script</em>, remplacez le contenu par le code ci-dessous, puis cliquez sur <strong>Déployer → Nouveau déploiement → Application Web</strong> (Accès : <em>Tout le monde</em>).</li>
+              <li><strong>Partager aux agents :</strong> Copiez l'URL <code>/exec</code> obtenue dans le champ ci-dessus et envoyez le lien pré-configuré aux téléphones des agents.</li>
+            </ol>
+
+            <!-- Bloc Code Google Apps Script -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500">Code Google Apps Script (à copier dans Extensions → Apps Script) :</span>
+                <button onclick="copyAppsScriptCode()" class="bg-[#14213d] dark:bg-[#e9a820] text-white dark:text-[#14213d] text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">
+                  <i class="fa-regular fa-copy mr-1"></i> Copier le script
+                </button>
+              </div>
+              <pre id="apps-script-code" class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto max-h-48 leading-relaxed">// Code serveur Google Apps Script — CGC CCIAK Kaolack (Sync sans doublons)
+function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var headers = ['id','agent','zone','nom','secteur','regime','quartier','contact','tel','source','relance','statut','cotisation','notes','createdAt','updatedAt'];
+  if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+
+  var payload = JSON.parse(e.postData.contents);
+  var items = payload.prospects || [];
+  var data = sheet.getDataRange().getValues();
+  var idMap = {};
+  for (var i = 1; i < data.length; i++) { idMap[String(data[i][0])] = i + 1; }
+
+  items.forEach(function(p) {
+    var row = [p.id, p.agent, p.zone, p.nom, p.secteur, p.regime, p.quartier, p.contact, p.tel, p.source, p.relance, p.statut, p.cotisation, p.notes, p.createdAt, p.updatedAt];
+    if (idMap[p.id]) {
+      var rowIndex = idMap[p.id];
+      var existingUpdated = String(data[rowIndex - 1][15] || '');
+      if (!existingUpdated || String(p.updatedAt) >= existingUpdated) {
+        sheet.getRange(rowIndex, 1, 1, row.length).setValues([row]);
+      }
+    } else {
+      sheet.appendRow(row);
+    }
+  });
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', count: items.length })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return ContentService.createTextOutput(JSON.stringify({ prospects: [] })).setMimeType(ContentService.MimeType.JSON);
+  var headers = data[0];
+  var list = [];
+  for (var i = 1; i < data.length; i++) {
+    var obj = {};
+    for (var j = 0; j < headers.length; j++) { obj[headers[j]] = data[i][j]; }
+    list.push(obj);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ prospects: list })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE D'AJOUT / ÉDITION D'UN PROSPECT                                -->
+  <!-- ===================================================================== -->
+  <div id="prospect-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white dark:bg-[#18223a] w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto animate-fade">
+      <div class="bg-[#14213d] text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-address-card text-[#e9a820] text-lg"></i>
+          <h3 id="modal-title" class="font-bold text-base sm:text-lg">Nouveau Prospect CGC</h3>
+        </div>
+        <button onclick="closeProspectModal()" class="text-slate-300 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="prospect-form" onsubmit="saveProspectForm(event)" class="p-5 sm:p-6 space-y-4 max-h-[84vh] overflow-y-auto">
+        <input type="hidden" id="p-id">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Entreprise ou Nom complet *</label>
+            <input type="text" id="p-nom" required placeholder="Ex. Boulangerie Saloum / Éts Ndiaye" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Secteur d'activité</label>
+            <select id="p-secteur" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+              <option>Commerce</option>
+              <option>Boulangerie</option>
+              <option>Restauration / Hébergement</option>
+              <option>Maraîchage / Agropastoral</option>
+              <option>Transport</option>
+              <option>Artisanat</option>
+              <option>Services</option>
+              <option>BTP</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Régime / Statut juridique</label>
+            <select id="p-regime" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+              <option value="Informel / Sans NINEA">Informel / Sans NINEA</option>
+              <option value="Entreprise Individuelle / SMT">Entreprise Individuelle / SMT</option>
+              <option value="SARL / Système Normal">SARL / Système Normal</option>
+              <option value="GIE / Coopérative">GIE / Coopérative</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Quartier / Commune</label>
+            <input type="text" id="p-quartier" list="quartiers-kaolack" placeholder="Ex. Médina Baye, Kaolack Centre..." class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+            <datalist id="quartiers-kaolack">
+              <option value="Kaolack Centre / Marché Central">
+              <option value="Médina Baye">
+              <option value="Ndangane">
+              <option value="Ndorong">
+              <option value="Léona">
+              <option value="Kasnack">
+              <option value="Kahone">
+              <option value="Ndoffane">
+              <option value="Guinguinéo">
+              <option value="Kaffrine">
+              <option value="Fatick">
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Personne à contacter (Gérant)</label>
+            <input type="text" id="p-contact" placeholder="Ex. M. Mamadou Diallo" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Téléphone (Sénégal)</label>
+            <input type="tel" id="p-tel" placeholder="Ex. 77 123 45 67" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Origine du contact</label>
+            <select id="p-source" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+              <option>Visite terrain</option>
+              <option>Recommandation</option>
+              <option>Atelier CCIAK</option>
+              <option>Appel</option>
+              <option>Réseaux sociaux</option>
+              <option>Autre</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Cotisation mensuelle estimée (FCFA)</label>
+            <select id="p-cotisation" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+              <option value="5900">5 900 FCFA / mois (Micro / TPE — Base CGC)</option>
+              <option value="10000">10 000 FCFA / mois (Petite entreprise)</option>
+              <option value="15000">15 000 FCFA / mois (Entreprise en croissance)</option>
+              <option value="25000">25 000 FCFA / mois (PME / Réel simplifié)</option>
+              <option value="50000">50 000 FCFA / mois (Entreprise structurée)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Statut du dossier</label>
+            <select id="p-statut" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+              <option value="Nouveau">Nouveau</option>
+              <option value="Contacté">Contacté</option>
+              <option value="Rendez-vous">Rendez-vous</option>
+              <option value="Proposition">Proposition</option>
+              <option value="Gagné">Gagné</option>
+              <option value="Perdu">Perdu</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Prochaine relance</label>
+            <input type="date" id="p-relance" class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none">
+          </div>
+
+          <!-- Champ Agent créateur (modifiable par le superviseur si besoin) -->
+          <div id="modal-agent-field-wrapper" class="sm:col-span-2 hidden">
+            <label class="block text-xs font-semibold uppercase text-amber-600 dark:text-amber-400 mb-1">Agent attribué (Mode Superviseur)</label>
+            <input type="text" id="p-agent" class="w-full bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 rounded-xl px-3.5 py-2 text-sm font-semibold">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Notes terrain & Besoins identifiés</label>
+          <textarea id="p-notes" rows="3" placeholder="Ex. Souhaite régulariser sa situation fiscale pour un marché ou un crédit bancaire..." class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#e9a820] focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-slate-200 dark:border-slate-700">
+          <button type="button" onclick="closeProspectModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+            Annuler
+          </button>
+          <button type="submit" class="bg-[#14213d] hover:bg-[#1e315c] dark:bg-[#e9a820] dark:hover:bg-[#d49515] text-white dark:text-[#14213d] font-bold px-6 py-2.5 rounded-xl shadow-md transition cursor-pointer">
+            <i class="fa-solid fa-check mr-1.5"></i> Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE DE CONFIRMATION PERSONNALISÉE -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#18223a] max-w-md w-full rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-700 animate-fade">
+      <div class="flex items-center gap-3 text-rose-600 mb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950/60 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="confirm-title" class="font-bold text-lg text-slate-900 dark:text-white">Confirmation</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Annuler</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIQUE APPLICATIVE MULTI-AGENTS, HORS-LIGNE & SYNCHRONISATION        -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES, CLÉS DE STOCKAGE & RÉFÉRENTIELS CGC
+    // =========================================================================
+    const STORAGE_PROSPECTS = 'cgc_multiagent_prospects_v3';
+    const STORAGE_PROFILE = 'cgc_multiagent_profile_v3';
+    const STORAGE_CONFIG = 'cgc_multiagent_config_v3';
+    const THEME_KEY = 'cgc_cciak_theme';
+
+    const STATUTS = ['Nouveau', 'Contacté', 'Rendez-vous', 'Proposition', 'Gagné', 'Perdu'];
+    const ADHESION_FEE = 10000;
+
+    const STATUT_STYLES = {
+      'Nouveau':     { badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300', border: 'border-l-slate-400', dot: 'bg-slate-400' },
+      'Contacté':    { badge: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300', border: 'border-l-sky-500', dot: 'bg-sky-500' },
+      'Rendez-vous': { badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300', border: 'border-l-amber-500', dot: 'bg-amber-500' },
+      'Proposition': { badge: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300', border: 'border-l-purple-500', dot: 'bg-purple-500' },
+      'Gagné':       { badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300', border: 'border-l-[#1b7f4b]', dot: 'bg-[#1b7f4b]' },
+      'Perdu':       { badge: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300', border: 'border-l-rose-400', dot: 'bg-rose-400' }
+    };
+
+    const TRANCHES_TARIFS = [
+      { fee: 5900,  label: 'TPE / Micro-entreprise (Base CGC)', desc: 'Idéal commerçants, artisans et secteur informel' },
+      { fee: 10000, label: 'Petite entreprise (CA < 15M FCFA)', desc: 'Tenue comptable + déclarations CGU/TVA' },
+      { fee: 15000, label: 'Entreprise en croissance (15M - 30M)', desc: 'Suivi mensuel complet + social IPRES/CSS' },
+      { fee: 25000, label: 'PME / Réel simplifié (30M - 100M)', desc: 'États financiers SYSCOHADA + assistance contrôle' },
+      { fee: 50000, label: 'Entreprise structurée (> 100M FCFA)', desc: 'Accompagnement intégral + conseil fiscal dédié' }
+    ];
+
+    const GUIDE_STEPS = [
+      {
+        step: '1. Ouvrir la discussion',
+        category: 'compta',
+        questions: [
+          { id: 'q1', text: 'Qui s’occupe de votre gestion aujourd’hui, et qu’est-ce qui vous prend le plus de temps ?' }
+        ]
+      },
+      {
+        step: '2. Découvrir la situation',
+        category: 'mixed',
+        questions: [
+          { id: 'q2', cat: 'fiscal', text: 'Vos déclarations fiscales sont-elles à jour ? Avez-vous déjà eu un retard ou une pénalité ?' },
+          { id: 'q3', cat: 'social', text: 'Vos employés ont-ils un contrat de travail et sont-ils déclarés ?' }
+        ]
+      },
+      {
+        step: '3. Faire ressentir l’enjeu',
+        category: 'mixed',
+        questions: [
+          { id: 'q4', cat: 'fiscal', text: 'Si l’on vous demande demain un quitus fiscal pour un marché ou un crédit, pourriez-vous l’obtenir ?' },
+          { id: 'q5', cat: 'compta', text: 'Que se passe-t-il pour votre activité si un contrôle arrive demain ?' }
+        ]
+      },
+      {
+        step: '4. Présenter le Centre de Gestion',
+        category: 'compta',
+        questions: [
+          { id: 'q6', text: 'Si quelqu’un tenait vos déclarations et vos documents à jour, que feriez-vous de ce temps gagné ?' },
+          { id: 'q7', text: 'Aimeriez-vous avoir un interlocuteur à la Chambre de commerce pour vos démarches ?' }
+        ]
+      },
+      {
+        step: '5. Conclure et faire adhérer',
+        category: 'compta',
+        questions: [
+          { id: 'q8', text: 'Pour une cotisation à partir de 5 900 FCFA par mois, selon votre chiffre d’affaires, cela vous semble-t-il envisageable ?' },
+          { id: 'q9', text: 'Voulez-vous commencer dès cette semaine avec le droit d’adhésion de 10 000 FCFA ?' }
+        ]
+      },
+      {
+        step: '6. Répondre aux objections',
+        category: 'compta',
+        questions: [
+          { id: 'q10', text: '« C’est trop cher » : combien vous coûtent une pénalité fiscale ou un marché perdu faute de documents ?' },
+          { id: 'q11', text: '« Je dois réfléchir » : qu’est-ce qui vous retient exactement ? Quelle information vous manque ?' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. ENREGISTREMENT PWA HORS-LIGNE (MANIFESTE + SERVICE WORKER DYNAMIQUE)
+    // =========================================================================
+    function initOfflinePWA() {
+      try {
+        // 1. Manifeste Web dynamique pour installation sur l'écran d'accueil
+        const manifest = {
+          name: 'Prospection CGC — CCIAK Kaolack',
+          short_name: 'Prospection CGC',
+          start_url: location.href,
+          display: 'standalone',
+          background_color: '#14213d',
+          theme_color: '#14213d',
+          icons: [{
+            src: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#14213d"/><text x="64" y="76" font-family="sans-serif" font-weight="bold" font-size="44" fill="#e9a820" text-anchor="middle">CGC</text></svg>'),
+            sizes: '128x128',
+            type: 'image/svg+xml'
+          }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(link);
+
+        // 2. Service Worker dynamique pour mettre la page en cache hors-ligne
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'cgc-prospection-v3';
+            self.addEventListener('install', e => {
+              self.skipWaiting();
+              e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(['./'])));
+            });
+            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', e => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                fetch(e.request).then(res => {
+                  const clone = res.clone();
+                  caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
+                  return res;
+                }).catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (e) {
+        // Fallback silencieux si restreint par le contexte iFrame
+      }
+    }
+
+    // =========================================================================
+    // 3. ÉTAT GLOBAL & PERSISTANCE LOCALE
+    // =========================================================================
+    let prospects = [];
+    let currentProfile = null; // { role: 'agent'|'supervisor', agentName: string, zone: string }
+    let appConfig = { syncUrl: '', supervisorPin: '2026' };
+    let currentFilterStatut = 'Tous';
+    let currentViewMode = 'list';
+    let selectedSimTranche = 5900;
+    let guideState = { checked: {}, answers: {} };
+
+    function getTodayISO() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function offsetDateISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatDateFR(iso) {
+      if (!iso) return '';
+      const p = String(iso).split('T')[0].split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function formatFCFA(val) {
+      return Number(val || 0).toLocaleString('fr-FR') + ' FCFA';
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '').replace(/[&<>"]/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+      }[c]));
+    }
+
+    function generateUniqueID(agentName) {
+      const prefix = (agentName || 'CGC').replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase() || 'CGC';
+      const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+      return `${prefix}-${Date.now().toString(36).toUpperCase()}-${rand}`;
+    }
+
+    function loadStorage() {
+      try {
+        prospects = JSON.parse(localStorage.getItem(STORAGE_PROSPECTS) || '[]') || [];
+        currentProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILE) || 'null');
+        const savedCfg = JSON.parse(localStorage.getItem(STORAGE_CONFIG) || 'null');
+        if (savedCfg) appConfig = { ...appConfig, ...savedCfg };
+
+        // Vérifier si un paramètre ?syncUrl=... est présent dans le lien partagé aux agents
+        const params = new URLSearchParams(window.location.search);
+        const urlParam = params.get('syncUrl');
+        if (urlParam && urlParam.startsWith('http')) {
+          appConfig.syncUrl = urlParam;
+          saveConfig();
+          // Nettoyer l'URL proprement
+          window.history.replaceState({}, document.title, window.location.pathname);
+          setTimeout(() => showToast('Lien de synchronisation CGC configuré automatiquement !', 'info'), 500);
+        }
+      } catch (e) {
+        prospects = [];
+      }
+    }
+
+    function saveProspects() {
+      try {
+        localStorage.setItem(STORAGE_PROSPECTS, JSON.stringify(prospects));
+      } catch (e) {
+        showToast('Erreur de sauvegarde locale', 'error');
+      }
+    }
+
+    function saveProfile() {
+      localStorage.setItem(STORAGE_PROFILE, JSON.stringify(currentProfile));
+    }
+
+    function saveConfig() {
+      localStorage.setItem(STORAGE_CONFIG, JSON.stringify(appConfig));
+    }
+
+    // =========================================================================
+    // 4. GESTION DES PROFILS (AGENT TERRAIN VS SUPERVISEUR)
+    // =========================================================================
+    function openProfileGate() {
+      document.getElementById('pin-hint-display').textContent = appConfig.supervisorPin || '2026';
+      if (currentProfile && currentProfile.role === 'agent') {
+        selectGateRole('agent');
+        document.getElementById('gate-agent-name').value = currentProfile.agentName || '';
+        document.getElementById('gate-agent-zone').value = currentProfile.zone || 'Kaolack Centre';
+      } else if (currentProfile && currentProfile.role === 'supervisor') {
+        selectGateRole('supervisor');
+      } else {
+        selectGateRole('agent');
+      }
+      document.getElementById('profile-gate').classList.remove('hidden');
+    }
+
+    function selectGateRole(role) {
+      const btnAgent = document.getElementById('gate-btn-agent');
+      const btnSup = document.getElementById('gate-btn-supervisor');
+      const formAgent = document.getElementById('gate-form-agent');
+      const formSup = document.getElementById('gate-form-supervisor');
+
+      if (role === 'agent') {
+        btnAgent.className = 'text-left p-4 rounded-2xl border-2 border-[#14213d] dark:border-[#e9a820] bg-[#eef2f6]/80 dark:bg-[#0e1522] transition cursor-pointer';
+        btnSup.className = 'text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#e9a820] transition cursor-pointer';
+        formAgent.classList.remove('hidden');
+        formSup.classList.add('hidden');
+      } else {
+        btnSup.className = 'text-left p-4 rounded-2xl border-2 border-[#14213d] dark:border-[#e9a820] bg-[#eef2f6]/80 dark:bg-[#0e1522] transition cursor-pointer';
+        btnAgent.className = 'text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-[#e9a820] transition cursor-pointer';
+        formSup.classList.remove('hidden');
+        formAgent.classList.add('hidden');
+      }
+    }
+
+    function confirmAgentProfile(e) {
+      e.preventDefault();
+      const name = document.getElementById('gate-agent-name').value.trim();
+      const zone = document.getElementById('gate-agent-zone').value;
+      if (!name) return;
+
+      currentProfile = { role: 'agent', agentName: name, zone };
+      saveProfile();
+
+      document.getElementById('profile-gate').classList.add('hidden');
+      applyProfileUI();
+      renderAll();
+      showToast(`Mode Agent actif : ${name} (${zone})`);
+    }
+
+    function confirmSupervisorProfile(e) {
+      e.preventDefault();
+      const pinInput = document.getElementById('gate-sup-pin').value.trim();
+      const expectedPin = appConfig.supervisorPin || '2026';
+      if (pinInput !== expectedPin) {
+        showToast('Code PIN Superviseur incorrect', 'error');
+        return;
+      }
+
+      currentProfile = { role: 'supervisor', agentName: 'Superviseur CGC', zone: 'CCIAK Kaolack' };
+      saveProfile();
+
+      document.getElementById('gate-sup-pin').value = '';
+      document.getElementById('profile-gate').classList.add('hidden');
+      applyProfileUI();
+      renderAll();
+      showToast('Mode Superviseur déverrouillé (Base consolidée)');
+    }
+
+    // Adapte l'interface selon le rôle (Agent vs Superviseur)
+    function applyProfileUI() {
+      if (!currentProfile) return;
+      const isSup = currentProfile.role === 'supervisor';
+
+      document.getElementById('profile-label-text').textContent = isSup
+        ? 'Superviseur (PC Central)'
+        : `Agent : ${currentProfile.agentName} (${currentProfile.zone})`;
+
+      // Bouton Sync Cloud
+      document.getElementById('btn-sync-text').textContent = isSup
+        ? 'Actualiser base'
+        : 'Envoyer au PC';
+
+      // Bouton Transfert Hors-Ligne (.JSON)
+      document.getElementById('offline-transfer-icon').className = isSup ? 'fa-solid fa-file-import' : 'fa-solid fa-share-nodes';
+      document.getElementById('offline-transfer-text').textContent = isSup ? 'Fusionner lots (.JSON)' : 'Lot Hors-Ligne';
+
+      // Filtre Agent & champ Agent dans la modale
+      document.getElementById('filter-agent').classList.toggle('hidden', !isSup);
+      document.getElementById('modal-agent-field-wrapper').classList.toggle('hidden', !isSup);
+      document.getElementById('supervisor-pin-config').classList.toggle('hidden', !isSup);
+      document.getElementById('team-import-btn').classList.toggle('hidden', !isSup);
+      document.getElementById('tab-team-label').textContent = isSup ? 'Performance Équipe' : 'Mon Bilan';
+
+      updateNetworkAndSyncBadges();
+    }
+
+    // Retourne uniquement les prospects visibles selon le rôle actif
+    function getScopedProspects() {
+      if (!currentProfile) return [];
+      if (currentProfile.role === 'supervisor') return prospects;
+      const myName = (currentProfile.agentName || '').toLowerCase().trim();
+      return prospects.filter(p => (p.agent || '').toLowerCase().trim() === myName);
+    }
+
+    // =========================================================================
+    // 5. STATUT RÉSEAU EN TEMPS RÉEL & FILE D'ATTENTE HORS-LIGNE
+    // =========================================================================
+    function updateNetworkAndSyncBadges() {
+      const online = navigator.onLine;
+      const netBadge = document.getElementById('network-status-badge');
+      if (online) {
+        netBadge.className = 'inline-flex items-center gap-1.5 font-medium text-emerald-300';
+        netBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> En ligne`;
+      } else {
+        netBadge.className = 'inline-flex items-center gap-1.5 font-semibold text-amber-300';
+        netBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block"></span> Hors ligne — Mode terrain`;
+      }
+
+      const scoped = getScopedProspects();
+      const pendingCount = scoped.filter(p => p.syncStatus !== 'synced').length;
+      const queueBadge = document.getElementById('sync-queue-badge');
+      const counterPill = document.getElementById('pending-counter-pill');
+
+      if (pendingCount > 0) {
+        queueBadge.innerHTML = `<i class="fa-solid fa-clock-rotate-left text-[#e9a820]"></i> <span class="text-amber-200 font-semibold">${pendingCount} fiche(s) en attente d'envoi</span>`;
+        counterPill.textContent = pendingCount;
+        counterPill.classList.remove('hidden');
+      } else {
+        queueBadge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> <span>Toutes fiches sauvegardées</span>`;
+        counterPill.classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('online', () => {
+      updateNetworkAndSyncBadges();
+      showToast('Connexion internet rétablie ! Vous pouvez synchroniser vos fiches.', 'info');
+    });
+    window.addEventListener('offline', () => {
+      updateNetworkAndSyncBadges();
+      showToast('Passage en mode hors-ligne : vos saisies restent sauvegardées localement.', 'info');
+    });
+
+    // =========================================================================
+    // 6. SYNCHRONISATION CLOUD (GOOGLE APPS SCRIPT) & TRANSFERT HORS-LIGNE JSON
+    // =========================================================================
+    async function triggerSyncNow() {
+      if (!appConfig.syncUrl) {
+        switchTab('sync');
+        showToast('Configurez d’abord l’URL Google Apps Script ou utilisez le transfert hors-ligne (.JSON).', 'info');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('Vous êtes hors ligne. Utilisez le bouton "Lot Hors-Ligne" ou réessayez avec internet.', 'error');
+        return;
+      }
+
+      const icon = document.getElementById('sync-icon');
+      icon.classList.add('fa-spin');
+
+      try {
+        if (currentProfile.role === 'agent') {
+          // L'agent envoie ses fiches en attente (ou toutes ses fiches) vers Google Sheets
+          const myProspects = getScopedProspects();
+          const toSend = myProspects.filter(p => p.syncStatus !== 'synced');
+          if (toSend.length === 0) {
+            showToast('Toutes vos fiches sont déjà synchronisées !', 'info');
+            icon.classList.remove('fa-spin');
+            return;
+          }
+
+          await fetch(appConfig.syncUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prospects: toSend })
+          });
+
+          // Marquer comme synchronisé localement
+          const sentIds = new Set(toSend.map(p => p.id));
+          prospects.forEach(p => { if (sentIds.has(p.id)) p.syncStatus = 'synced'; });
+          saveProspects();
+          renderAll();
+          showToast(`${toSend.length} fiche(s) envoyée(s) vers le serveur CGC !`);
+        } else {
+          // Le Superviseur pousse d'abord ses modifications locales puis récupère toute la base consolidée
+          const pendingSup = prospects.filter(p => p.syncStatus !== 'synced');
+          if (pendingSup.length > 0) {
+            await fetch(appConfig.syncUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prospects: pendingSup })
+            });
+            prospects.forEach(p => p.syncStatus = 'synced');
+          }
+
+          const res = await fetch(appConfig.syncUrl);
+          const data = await res.json();
+          if (data && Array.isArray(data.prospects)) {
+            const report = mergeProspectsSmart(data.prospects, true);
+            saveProspects();
+            renderAll();
+            showToast(`Base actualisée : +${report.added} ajout(s), ${report.updated} mise(s) à jour.`);
+          } else {
+            showToast('Réponse serveur reçue, aucune nouvelle fiche.', 'info');
+          }
+        }
+      } catch (err) {
+        showToast('Échec de connexion au serveur Google Sheets. Vérifiez l’URL.', 'error');
+      } finally {
+        icon.classList.remove('fa-spin');
+      }
+    }
+
+    // Gestion du bouton Transfert Hors-Ligne (Export pour Agent / Import Fusion pour Superviseur)
+    function handleOfflineTransferClick() {
+      if (currentProfile.role === 'supervisor') {
+        document.getElementById('supervisor-json-import').click();
+      } else {
+        exportAgentBatchJSON();
+      }
+    }
+
+    // Export d'un lot Agent (.JSON) + partage mobile WhatsApp/Système si supporté
+    async function exportAgentBatchJSON() {
+      const myProspects = getScopedProspects();
+      if (myProspects.length === 0) {
+        showToast('Aucun prospect à exporter pour le moment.', 'error');
+        return;
+      }
+
+      const safeName = (currentProfile.agentName || 'Agent').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `CGC_Agent_${safeName}_${getTodayISO()}.json`;
+      const payload = {
+        app: 'Prospection-CGC-CCIAK',
+        version: '3.0',
+        exportedBy: currentProfile.agentName,
+        zone: currentProfile.zone,
+        exportedAt: new Date().toISOString(),
+        prospects: myProspects
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+
+      // Tenter le partage natif mobile (WhatsApp, Bluetooth, Email) si disponible
+      const file = new File([blob], fileName, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `Lot Prospection CGC - ${currentProfile.agentName}`,
+            text: `Remontée terrain CGC (${myProspects.length} prospects) de ${currentProfile.agentName} - Zone ${currentProfile.zone}.`,
+            files: [file]
+          });
+          showToast('Lot partagé avec succès au superviseur !');
+          return;
+        } catch (err) {
+          // Si l'utilisateur annule le partage natif, basculer sur le téléchargement classique
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Fichier ${fileName} téléchargé ! Envoyez-le par WhatsApp au Superviseur.`);
+    }
+
+    // Import & Fusion intelligente multi-fichiers sur l'ordinateur portable du Superviseur
+    function importAgentBatches(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      let totalAdded = 0;
+      let totalUpdated = 0;
+      let totalSkipped = 0;
+      let processedFiles = 0;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const list = Array.isArray(parsed) ? parsed : parsed.prospects;
+            if (Array.isArray(list)) {
+              const rep = mergeProspectsSmart(list, false);
+              totalAdded += rep.added;
+              totalUpdated += rep.updated;
+              totalSkipped += rep.skipped;
+            }
+          } catch (err) {
+            showToast(`Erreur de lecture sur ${file.name}`, 'error');
+          }
+          processedFiles++;
+          if (processedFiles === files.length) {
+            saveProspects();
+            renderAll();
+            showToast(`Fusion terminée : ${totalAdded} ajouté(s), ${totalUpdated} mis à jour, ${totalSkipped} doublon(s) ignoré(s).`);
+          }
+        };
+        reader.readAsText(file);
+      });
+      event.target.value = '';
+    }
+
+    // Algorithme de fusion sans doublons basé sur ID unique + horodatage updatedAt
+    function mergeProspectsSmart(incomingList, markAsSynced = false) {
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+
+      const indexById = new Map();
+      prospects.forEach((p, idx) => indexById.set(String(p.id), idx));
+
+      incomingList.forEach(inc => {
+        if (!inc || !inc.id || !inc.nom) return;
+        const idStr = String(inc.id);
+        const normalized = {
+          ...inc,
+          id: idStr,
+          cotisation: Number(inc.cotisation || 5900),
+          syncStatus: markAsSynced ? 'synced' : (inc.syncStatus || 'pending')
+        };
+
+        if (indexById.has(idStr)) {
+          const idx = indexById.get(idStr);
+          const existing = prospects[idx];
+          const incTime = String(normalized.updatedAt || '');
+          const extTime = String(existing.updatedAt || '');
+
+          if (incTime > extTime) {
+            prospects[idx] = normalized;
+            updated++;
+          } else {
+            skipped++;
+          }
+        } else {
+          prospects.unshift(normalized);
+          indexById.set(idStr, 0);
+          // Reconstruire l'index après unshift
+          prospects.forEach((p, i) => indexById.set(String(p.id), i));
+          added++;
+        }
+      });
+
+      return { added, updated, skipped };
+    }
+
+    // =========================================================================
+    // 7. KPIs, PIPELINE (LISTE & KANBAN) & PERFORMANCE ÉQUIPE
+    // =========================================================================
+    function renderKPIs() {
+      const scoped = getScopedProspects();
+      const total = scoped.length;
+      const wonList = scoped.filter(p => p.statut === 'Gagné');
+      const wonCount = wonList.length;
+      const convRate = total > 0 ? Math.round((wonCount / total) * 100) : 0;
+
+      const today = getTodayISO();
+      const urgentCount = scoped.filter(p => p.relance && p.relance <= today && p.statut !== 'Gagné' && p.statut !== 'Perdu').length;
+
+      const mrrWon = wonList.reduce((acc, p) => acc + Number(p.cotisation || 5900), 0);
+      const adhesionTotal = wonCount * ADHESION_FEE;
+
+      document.getElementById('kpi-bar').innerHTML = `
+        <div class="bg-white/10 rounded-xl px-3.5 py-2 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-slate-300 block">${currentProfile?.role === 'supervisor' ? 'Total Équipe' : 'Mes Prospects'}</span>
+            <span class="text-lg font-extrabold text-white">${total}</span>
+            <span class="text-[11px] text-emerald-300 ml-1">(${wonCount} gagnés)</span>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-[#e9a820]">
+            <i class="fa-solid fa-users"></i>
+          </div>
+        </div>
+
+        <div class="bg-white/10 rounded-xl px-3.5 py-2 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-slate-300 block">Conversion</span>
+            <span class="text-lg font-extrabold text-white">${convRate}%</span>
+            <span class="text-[11px] text-slate-300 ml-1">Adhésions CGC</span>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-300">
+            <i class="fa-solid fa-chart-pie"></i>
+          </div>
+        </div>
+
+        <div onclick="setStatutFilter('Urgent')" class="bg-white/10 hover:bg-white/15 rounded-xl px-3.5 py-2 flex items-center justify-between cursor-pointer transition">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-slate-300 block">Relances à faire</span>
+            <span class="text-lg font-extrabold ${urgentCount > 0 ? 'text-rose-400' : 'text-white'}">${urgentCount}</span>
+            <span class="text-[11px] text-slate-300 ml-1">Échues / Auj.</span>
+          </div>
+          <div class="w-8 h-8 rounded-lg ${urgentCount > 0 ? 'bg-rose-500/25 text-rose-300 animate-pulse' : 'bg-white/10 text-slate-300'} flex items-center justify-center">
+            <i class="fa-solid fa-bell"></i>
+          </div>
+        </div>
+
+        <div class="bg-white/10 rounded-xl px-3.5 py-2 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-slate-300 block">MRR Acquis (+ Adhésions)</span>
+            <span class="text-base font-extrabold text-[#e9a820]">${formatFCFA(mrrWon)}<span class="text-[10px] font-normal text-slate-300">/m</span></span>
+            <span class="text-[10px] text-slate-300 block">+ ${formatFCFA(adhesionTotal)} droits d'adhésion</span>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-[#e9a820]/20 flex items-center justify-center text-[#e9a820]">
+            <i class="fa-solid fa-coins"></i>
+          </div>
+        </div>
+      `;
+    }
+
+    function populateAgentFilterDropdown() {
+      const sel = document.getElementById('filter-agent');
+      const currentVal = sel.value;
+      const agents = [...new Set(prospects.map(p => p.agent).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="">Tous les agents (${agents.length})</option>` +
+        agents.map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
+      if (agents.includes(currentVal)) sel.value = currentVal;
+    }
+
+    function renderStatusPills() {
+      const scoped = getScopedProspects();
+      const today = getTodayISO();
+      const urgentCount = scoped.filter(p => p.relance && p.relance <= today && p.statut !== 'Gagné' && p.statut !== 'Perdu').length;
+
+      let html = `
+        <button onclick="setStatutFilter('Tous')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${currentFilterStatut === 'Tous' ? 'bg-[#14213d] text-white dark:bg-[#e9a820] dark:text-[#14213d]' : 'bg-[#eef2f6] dark:bg-[#0e1522] text-slate-600 dark:text-slate-300'}">
+          Tous (${scoped.length})
+        </button>
+        <button onclick="setStatutFilter('Urgent')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1 ${currentFilterStatut === 'Urgent' ? 'bg-rose-600 text-white' : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'}">
+          <i class="fa-solid fa-clock"></i> À relancer (${urgentCount})
+        </button>
+      `;
+
+      STATUTS.forEach(s => {
+        const count = scoped.filter(p => p.statut === s).length;
+        const active = currentFilterStatut === s;
+        html += `
+          <button onclick="setStatutFilter('${s}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${active ? 'bg-[#14213d] text-white dark:bg-[#e9a820] dark:text-[#14213d]' : 'bg-[#eef2f6] dark:bg-[#0e1522] text-slate-600 dark:text-slate-300'}">
+            ${s} (${count})
+          </button>
+        `;
+      });
+
+      document.getElementById('status-pills').innerHTML = html;
+    }
+
+    function setStatutFilter(s) {
+      currentFilterStatut = s;
+      renderPipeline();
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      const btnList = document.getElementById('btn-view-list');
+      const btnKanban = document.getElementById('btn-view-kanban');
+      if (mode === 'list') {
+        btnList.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer bg-white dark:bg-slate-700 shadow-xs text-[#14213d] dark:text-white';
+        btnKanban.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer text-slate-500 dark:text-slate-400';
+        document.getElementById('pipeline-list-view').classList.remove('hidden');
+        document.getElementById('pipeline-kanban-view').classList.add('hidden');
+      } else {
+        btnKanban.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer bg-white dark:bg-slate-700 shadow-xs text-[#14213d] dark:text-white';
+        btnList.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer text-slate-500 dark:text-slate-400';
+        document.getElementById('pipeline-list-view').classList.add('hidden');
+        document.getElementById('pipeline-kanban-view').classList.remove('hidden');
+      }
+      renderPipeline();
+    }
+
+    function getFilteredProspects() {
+      const scoped = getScopedProspects();
+      const q = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const fSecteur = document.getElementById('filter-secteur')?.value || '';
+      const fAgent = (currentProfile?.role === 'supervisor' ? document.getElementById('filter-agent')?.value : '') || '';
+      const today = getTodayISO();
+
+      return scoped
+        .filter(p => {
+          if (currentFilterStatut === 'Urgent') {
+            const isUrgent = p.relance && p.relance <= today && p.statut !== 'Gagné' && p.statut !== 'Perdu';
+            if (!isUrgent) return false;
+          } else if (currentFilterStatut !== 'Tous' && p.statut !== currentFilterStatut) {
+            return false;
+          }
+          if (fSecteur && p.secteur !== fSecteur) return false;
+          if (fAgent && p.agent !== fAgent) return false;
+          if (q) {
+            const hay = `${p.nom} ${p.contact} ${p.secteur} ${p.quartier} ${p.regime} ${p.agent} ${p.notes} ${p.tel}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (a.relance || '9999-12-31').localeCompare(b.relance || '9999-12-31'));
+    }
+
+    function formatWhatsAppLink(tel, nom) {
+      if (!tel) return '';
+      let clean = tel.replace(/\D/g, '');
+      if (clean.length === 9 && /^(77|78|76|70|75)/.test(clean)) clean = '221' + clean;
+      const msg = encodeURIComponent(`Bonjour ${nom || ''}, ici votre conseiller du Centre de Gestion Consulaire (CGC - Chambre de Commerce de Kaolack).`);
+      return `https://wa.me/${clean}?text=${msg}`;
+    }
+
+    function renderPipeline() {
+      updateNetworkAndSyncBadges();
+      renderKPIs();
+      if (currentProfile?.role === 'supervisor') populateAgentFilterDropdown();
+      renderStatusPills();
+
+      const filtered = getFilteredProspects();
+      const today = getTodayISO();
+      const isSup = currentProfile?.role === 'supervisor';
+
+      if (currentViewMode === 'list') {
+        const listEl = document.getElementById('pipeline-list-view');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white dark:bg-[#18223a] rounded-2xl p-10 text-center border border-dashed border-slate-300 dark:border-slate-700">
+              <i class="fa-solid fa-folder-open text-3xl text-slate-400 mb-2"></i>
+              <h3 class="font-bold text-base mb-1">Aucun prospect trouvé</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4">Ajoutez un nouveau prospect terrain ou modifiez vos filtres de recherche.</p>
+              <button onclick="openProspectModal()" class="bg-[#14213d] dark:bg-[#e9a820] text-white dark:text-[#14213d] font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer">
+                + Ajouter un prospect
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(p => {
+          const st = STATUT_STYLES[p.statut] || STATUT_STYLES['Nouveau'];
+          const isLate = p.relance && p.relance < today && p.statut !== 'Gagné' && p.statut !== 'Perdu';
+          const isToday = p.relance && p.relance === today && p.statut !== 'Gagné' && p.statut !== 'Perdu';
+          const statusOpts = STATUTS.map(s => `<option value="${s}" ${s === p.statut ? 'selected' : ''}>${s}</option>`).join('');
+
+          return `
+            <div class="bg-white dark:bg-[#18223a] rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 dark:border-slate-700/80 border-l-4 ${st.border} hover:shadow-md transition">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="space-y-1.5 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-bold text-base text-[#14213d] dark:text-white">${escapeHTML(p.nom)}</h3>
+                    ${isSup && p.agent ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#14213d] text-[#e9a820]"><i class="fa-solid fa-user-tie mr-1"></i>${escapeHTML(p.agent)}</span>` : ''}
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHTML(p.secteur)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">${escapeHTML(p.regime || 'Informel')}</span>
+                    ${p.syncStatus !== 'synced' ? '<span title="En attente d’envoi" class="text-[10px] font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-cloud-arrow-up"></i> Local</span>' : '<span title="Synchronisé" class="text-[10px] text-emerald-600"><i class="fa-solid fa-check"></i></span>'}
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                    ${p.contact ? `<span><i class="fa-solid fa-user text-slate-400 mr-1"></i>${escapeHTML(p.contact)}</span>` : ''}
+                    ${p.quartier ? `<span><i class="fa-solid fa-location-dot text-[#e9a820] mr-1"></i>${escapeHTML(p.quartier)}</span>` : ''}
+                    <span class="font-bold text-emerald-700 dark:text-emerald-400"><i class="fa-solid fa-coins mr-1"></i>${formatFCFA(p.cotisation)}/mois</span>
+                  </div>
+
+                  ${p.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 bg-[#eef2f6]/70 dark:bg-[#0e1522]/70 p-2.5 rounded-xl mt-1.5 line-clamp-2">${escapeHTML(p.notes)}</p>` : ''}
+                </div>
+
+                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+                  ${p.tel ? `
+                    <div class="flex items-center gap-1.5">
+                      <a href="tel:${escapeHTML(p.tel)}" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1.5">
+                        <i class="fa-solid fa-phone text-blue-600"></i>
+                        <span class="hidden sm:inline">${escapeHTML(p.tel)}</span>
+                      </a>
+                      <a href="${formatWhatsAppLink(p.tel, p.contact || p.nom)}" target="_blank" rel="noopener" title="Message WhatsApp" class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                      </a>
+                    </div>
+                  ` : ''}
+
+                  ${p.relance ? `
+                    <span class="px-2.5 py-1.5 rounded-xl text-xs font-bold ${isLate ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' : isToday ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                      ${isLate ? 'Retard : ' : isToday ? 'Auj. : ' : 'Relance : '}${formatDateFR(p.relance)}
+                    </span>
+                  ` : ''}
+
+                  <select onchange="quickChangeStatut('${p.id}', this.value)" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 ${st.badge} cursor-pointer">
+                    ${statusOpts}
+                  </select>
+
+                  <div class="flex items-center gap-1">
+                    <button onclick="openGuideForProspect('${p.id}')" title="Guide d'entretien" class="w-9 h-9 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center cursor-pointer">
+                      <i class="fa-solid fa-clipboard-question"></i>
+                    </button>
+                    <button onclick="openProspectModal('${p.id}')" title="Modifier" class="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer">
+                      <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button onclick="askDeleteProspect('${p.id}')" title="Supprimer" class="w-9 h-9 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-600 flex items-center justify-center cursor-pointer">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        // VUE KANBAN
+        const boardEl = document.getElementById('kanban-board');
+        boardEl.innerHTML = STATUTS.map(statut => {
+          const colItems = filtered.filter(p => p.statut === statut);
+          const st = STATUT_STYLES[statut];
+          const colMRR = colItems.reduce((acc, p) => acc + Number(p.cotisation || 5900), 0);
+
+          const cardsHTML = colItems.length === 0
+            ? `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">Vide</div>`
+            : colItems.map(p => `
+              <div class="bg-white dark:bg-[#18223a] p-3 rounded-xl shadow-2xs border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="font-bold text-sm text-[#14213d] dark:text-white cursor-pointer hover:underline" onclick="openProspectModal('${p.id}')">${escapeHTML(p.nom)}</div>
+                ${isSup && p.agent ? `<div class="text-[10px] font-bold text-[#e9a820]">Agent : ${escapeHTML(p.agent)}</div>` : ''}
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                  <div>${escapeHTML(p.secteur)} • ${escapeHTML(p.quartier || 'Kaolack')}</div>
+                  <div class="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">${formatFCFA(p.cotisation)}/mois</div>
+                </div>
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <select onchange="quickChangeStatut('${p.id}', this.value)" class="text-[11px] bg-[#eef2f6] dark:bg-[#0e1522] rounded-lg px-2 py-1 font-semibold">
+                    ${STATUTS.map(s => `<option value="${s}" ${s === p.statut ? 'selected' : ''}>→ ${s}</option>`).join('')}
+                  </select>
+                  <button onclick="openProspectModal('${p.id}')" class="text-xs text-slate-500 hover:text-[#14213d] dark:hover:text-white px-2 py-1 cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                </div>
+              </div>
+            `).join('');
+
+          return `
+            <div class="bg-slate-200/60 dark:bg-slate-900/60 rounded-2xl p-3 flex flex-col kanban-col border border-slate-200/80 dark:border-slate-800">
+              <div class="flex items-center justify-between mb-1.5 px-1">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span>
+                  <h3 class="font-bold text-xs uppercase">${statut}</h3>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white dark:bg-slate-800">${colItems.length}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 px-1 mb-2.5">MRR : ${formatFCFA(colMRR)}</div>
+              <div class="space-y-2 flex-1">${cardsHTML}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function quickChangeStatut(id, newStatut) {
+      const p = prospects.find(item => item.id === id);
+      if (!p) return;
+      p.statut = newStatut;
+      p.updatedAt = new Date().toISOString();
+      p.syncStatus = 'pending';
+      saveProspects();
+      renderAll();
+      showToast(`Statut mis à jour : ${newStatut}`, 'info');
+    }
+
+    // =========================================================================
+    // 8. ONGLET PERFORMANCE ÉQUIPE (CONSOLIDATION PAR AGENT)
+    // =========================================================================
+    function renderTeamPerformance() {
+      const scoped = getScopedProspects();
+      const today = getTodayISO();
+      const isSup = currentProfile?.role === 'supervisor';
+
+      document.getElementById('team-section-title').textContent = isSup
+        ? 'Performance comparée de tous les Agents Terrain'
+        : `Mon Bilan Commercial — ${currentProfile?.agentName || ''}`;
+
+      const byAgent = new Map();
+      scoped.forEach(p => {
+        const agentName = p.agent || 'Non attribué';
+        if (!byAgent.has(agentName)) {
+          byAgent.set(agentName, {
+            agent: agentName,
+            zones: new Set(),
+            total: 0,
+            inProgress: 0,
+            won: 0,
+            late: 0,
+            mrr: 0
+          });
+        }
+        const stat = byAgent.get(agentName);
+        if (p.zone) stat.zones.add(p.zone);
+        stat.total++;
+        if (p.statut === 'Rendez-vous' || p.statut === 'Proposition') stat.inProgress++;
+        if (p.statut === 'Gagné') {
+          stat.won++;
+          stat.mrr += Number(p.cotisation || 5900);
+        }
+        if (p.relance && p.relance <= today && p.statut !== 'Gagné' && p.statut !== 'Perdu') {
+          stat.late++;
+        }
+      });
+
+      const tbody = document.getElementById('team-table-body');
+      const rows = Array.from(byAgent.values()).sort((a, b) => b.won - a.won || b.total - a.total);
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 text-sm">Aucune donnée disponible pour le moment.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const conv = r.total > 0 ? Math.round((r.won / r.total) * 100) : 0;
+        const adhesions = r.won * ADHESION_FEE;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <td class="py-3.5 px-3 font-bold text-[#14213d] dark:text-white">${escapeHTML(r.agent)}</td>
+            <td class="py-3.5 px-3 text-xs text-slate-500 dark:text-slate-400">${escapeHTML(Array.from(r.zones).join(', ') || 'Kaolack')}</td>
+            <td class="py-3.5 px-3 text-center font-bold">${r.total}</td>
+            <td class="py-3.5 px-3 text-center text-amber-600 dark:text-amber-400 font-semibold">${r.inProgress}</td>
+            <td class="py-3.5 px-3 text-center">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">${r.won}</span>
+            </td>
+            <td class="py-3.5 px-3 text-center font-semibold">${conv}%</td>
+            <td class="py-3.5 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.late > 0 ? 'bg-rose-100 text-rose-700' : 'text-slate-400'}">${r.late}</span>
+            </td>
+            <td class="py-3.5 px-3 text-right font-extrabold text-emerald-700 dark:text-emerald-400">${formatFCFA(r.mrr)}</td>
+            <td class="py-3.5 px-3 text-right font-semibold text-slate-600 dark:text-slate-300">${formatFCFA(adhesions)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. MODALE PROSPECT (CRÉATION & MODIFICATION)
+    // =========================================================================
+    function openProspectModal(id = null, prefillCotisation = null) {
+      const modal = document.getElementById('prospect-modal');
+      const form = document.getElementById('prospect-form');
+      form.reset();
+
+      if (id) {
+        const p = prospects.find(item => item.id === id);
+        if (!p) return;
+        document.getElementById('modal-title').textContent = `Modifier : ${p.nom}`;
+        document.getElementById('p-id').value = p.id;
+        document.getElementById('p-nom').value = p.nom || '';
+        document.getElementById('p-secteur').value = p.secteur || 'Commerce';
+        document.getElementById('p-regime').value = p.regime || 'Informel / Sans NINEA';
+        document.getElementById('p-quartier').value = p.quartier || '';
+        document.getElementById('p-contact').value = p.contact || '';
+        document.getElementById('p-tel').value = p.tel || '';
+        document.getElementById('p-source').value = p.source || 'Visite terrain';
+        document.getElementById('p-cotisation').value = String(p.cotisation || 5900);
+        document.getElementById('p-statut').value = p.statut || 'Nouveau';
+        document.getElementById('p-relance').value = p.relance || '';
+        document.getElementById('p-agent').value = p.agent || '';
+        document.getElementById('p-notes').value = p.notes || '';
+      } else {
+        document.getElementById('modal-title').textContent = 'Nouveau Prospect CGC';
+        document.getElementById('p-id').value = '';
+        document.getElementById('p-quartier').value = currentProfile?.zone || 'Kaolack Centre';
+        document.getElementById('p-cotisation').value = String(prefillCotisation || 5900);
+        document.getElementById('p-relance').value = offsetDateISO(3);
+        document.getElementById('p-agent').value = currentProfile?.role === 'agent' ? currentProfile.agentName : 'Superviseur CGC';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeProspectModal() {
+      document.getElementById('prospect-modal').classList.add('hidden');
+    }
+
+    function saveProspectForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('p-id').value;
+      const nowIso = new Date().toISOString();
+
+      const agentOwner = currentProfile?.role === 'supervisor'
+        ? (document.getElementById('p-agent').value.trim() || 'Superviseur CGC')
+        : currentProfile.agentName;
+
+      const payload = {
+        agent: agentOwner,
+        zone: currentProfile?.zone || 'Kaolack',
+        nom: document.getElementById('p-nom').value.trim(),
+        secteur: document.getElementById('p-secteur').value,
+        regime: document.getElementById('p-regime').value,
+        quartier: document.getElementById('p-quartier').value.trim(),
+        contact: document.getElementById('p-contact').value.trim(),
+        tel: document.getElementById('p-tel').value.trim(),
+        source: document.getElementById('p-source').value,
+        cotisation: Number(document.getElementById('p-cotisation').value || 5900),
+        statut: document.getElementById('p-statut').value,
+        relance: document.getElementById('p-relance').value,
+        notes: document.getElementById('p-notes').value.trim(),
+        updatedAt: nowIso,
+        syncStatus: 'pending'
+      };
+
+      if (id) {
+        const idx = prospects.findIndex(p => p.id === id);
+        if (idx !== -1) {
+          prospects[idx] = { ...prospects[idx], ...payload };
+          showToast('Fiche prospect mise à jour');
+        }
+      } else {
+        prospects.unshift({
+          id: generateUniqueID(agentOwner),
+          ...payload,
+          createdAt: nowIso
+        });
+        showToast('Prospect enregistré dans la file d’attente locale');
+      }
+
+      saveProspects();
+      closeProspectModal();
+      renderAll();
+    }
+
+    // Confirmation suppression
+    let confirmCallback = null;
+    function showConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    function askDeleteProspect(id) {
+      const p = prospects.find(item => item.id === id);
+      if (!p) return;
+      showConfirmModal(
+        'Supprimer ce prospect ?',
+        `Voulez-vous vraiment supprimer « ${p.nom} » de votre liste ?`,
+        () => {
+          prospects = prospects.filter(item => item.id !== id);
+          saveProspects();
+          renderAll();
+          showToast('Prospect supprimé', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 10. GUIDE D'ENTRETIEN INTERACTIF (11 QUESTIONS CGC)
+    // =========================================================================
+    function renderGuideSteps() {
+      const container = document.getElementById('guide-steps-container');
+      container.innerHTML = GUIDE_STEPS.map(group => `
+        <div class="bg-[#eef2f6]/60 dark:bg-[#0e1522]/70 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <h3 class="font-bold text-sm sm:text-base text-[#14213d] dark:text-[#e9a820]">${escapeHTML(group.step)}</h3>
+          <div class="space-y-2.5">
+            ${group.questions.map(q => {
+              const checked = !!guideState.checked[q.id];
+              const ans = guideState.answers[q.id] || '';
+              return `
+                <div class="bg-white dark:bg-[#18223a] p-3 rounded-xl border ${checked ? 'border-emerald-400 dark:border-emerald-600' : 'border-slate-200 dark:border-slate-700'} space-y-2">
+                  <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleGuideQuestion('${q.id}', this.checked)" class="mt-1 w-5 h-5 rounded accent-[#1b7f4b] shrink-0 cursor-pointer">
+                    <span class="text-xs sm:text-sm font-medium ${checked ? 'text-emerald-800 dark:text-emerald-300' : ''}">${escapeHTML(q.text)}</span>
+                  </label>
+                  <div class="pl-8">
+                    <input type="text" value="${escapeHTML(ans)}" oninput="guideState.answers['${q.id}'] = this.value" placeholder="Notez la réponse du client..." class="w-full bg-[#eef2f6] dark:bg-[#0e1522] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#e9a820]">
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+      updateDiagnosticScore();
+    }
+
+    function toggleGuideQuestion(qId, isChecked) {
+      guideState.checked[qId] = isChecked;
+      renderGuideSteps();
+    }
+
+    function updateDiagnosticScore() {
+      let total = 0, fiscal = 0, social = 0, compta = 0;
+      GUIDE_STEPS.forEach(g => g.questions.forEach(q => {
+        if (guideState.checked[q.id]) {
+          total++;
+          const cat = q.cat || g.category;
+          if (cat === 'fiscal') fiscal++;
+          else if (cat === 'social') social++;
+          else compta++;
+        }
+      }));
+      const pct = Math.round((total / 11) * 100);
+      document.getElementById('diag-score').textContent = `${pct}%`;
+      document.getElementById('diag-bar').style.width = `${pct}%`;
+      document.getElementById('score-fiscal').textContent = `${fiscal}/2`;
+      document.getElementById('score-social').textContent = `${social}/1`;
+      document.getElementById('score-compta').textContent = `${compta}/8`;
+      document.getElementById('diag-level').textContent = pct === 0 ? 'À qualifier' : pct < 40 ? 'Découverte' : pct < 75 ? 'Besoin confirmé' : 'Prêt à adhérer !';
+    }
+
+    function populateGuideProspectSelect() {
+      const sel = document.getElementById('guide-prospect-select');
+      const scoped = getScopedProspects();
+      const currentVal = sel.value;
+      sel.innerHTML = `<option value="">-- Entretien libre (non associé) --</option>` +
+        scoped.map(p => `<option value="${p.id}">${escapeHTML(p.nom)} (${escapeHTML(p.statut)})</option>`).join('');
+      if (scoped.some(p => p.id === currentVal)) sel.value = currentVal;
+    }
+
+    function openGuideForProspect(id) {
+      switchTab('guide');
+      populateGuideProspectSelect();
+      document.getElementById('guide-prospect-select').value = id;
+      loadGuideForProspect();
+    }
+
+    function loadGuideForProspect() {
+      const id = document.getElementById('guide-prospect-select').value;
+      const p = prospects.find(item => item.id === id);
+      guideState = (p && p.guideData) ? JSON.parse(JSON.stringify(p.guideData)) : { checked: {}, answers: {} };
+      renderGuideSteps();
+    }
+
+    function resetGuideForm() {
+      guideState = { checked: {}, answers: {} };
+      renderGuideSteps();
+    }
+
+    function transferDiagnosticToProspect() {
+      const id = document.getElementById('guide-prospect-select').value;
+      const scoreText = document.getElementById('diag-score').textContent;
+      const levelText = document.getElementById('diag-level').textContent;
+
+      const lines = [`[Diagnostic CGC du ${formatDateFR(getTodayISO())} — Score : ${scoreText} (${levelText})]`];
+      GUIDE_STEPS.forEach(g => g.questions.forEach(q => {
+        const ans = (guideState.answers[q.id] || '').trim();
+        if (guideState.checked[q.id] || ans) {
+          lines.push(`• ${q.text}${ans ? ' → ' + ans : ''}`);
+        }
+      }));
+
+      if (lines.length === 1) {
+        showToast('Cochez au moins une question ou saisissez une note avant d’enregistrer.', 'error');
+        return;
+      }
+
+      const summary = lines.join('\n');
+      if (!id) {
+        openProspectModal();
+        document.getElementById('p-notes').value = summary;
+        showToast('Créez le prospect pour enregistrer ce diagnostic', 'info');
+        return;
+      }
+
+      const p = prospects.find(item => item.id === id);
+      if (!p) return;
+      p.guideData = JSON.parse(JSON.stringify(guideState));
+      p.notes = (p.notes ? p.notes + '\n\n' : '') + summary;
+      if (p.statut === 'Nouveau') p.statut = 'Contacté';
+      p.updatedAt = new Date().toISOString();
+      p.syncStatus = 'pending';
+      saveProspects();
+      renderAll();
+      showToast(`Diagnostic sauvegardé sur ${p.nom}`);
+    }
+
+    // =========================================================================
+    // 11. SIMULATEUR TARIFS, CONFIGURATION SYNC & EXPORT CSV EXCEL
+    // =========================================================================
+    function renderSimulatorAndConfig() {
+      document.getElementById('sim-tranches').innerHTML = TRANCHES_TARIFS.map(t => {
+        const active = selectedSimTranche === t.fee;
+        return `
+          <button type="button" onclick="selectedSimTranche = ${t.fee}; renderSimulatorAndConfig()" class="w-full text-left p-3 rounded-xl border transition cursor-pointer ${active ? 'bg-[#14213d] text-white border-[#14213d] dark:bg-[#e9a820] dark:text-[#14213d] dark:border-[#e9a820]' : 'bg-[#eef2f6] dark:bg-[#0e1522] border-slate-200 dark:border-slate-700 hover:border-[#e9a820]'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">${escapeHTML(t.label)}</span>
+              <span class="text-xs font-extrabold ${active ? 'text-[#e9a820] dark:text-[#14213d]' : 'text-emerald-700 dark:text-emerald-400'}">${formatFCFA(t.fee)}/m</span>
+            </div>
+            <div class="text-[11px] opacity-80 mt-0.5">${escapeHTML(t.desc)}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('sim-monthly').textContent = formatFCFA(selectedSimTranche);
+      document.getElementById('sim-daily').textContent = `~${Math.round(selectedSimTranche / 30)} FCFA / jour`;
+      document.getElementById('sim-first-total').textContent = formatFCFA(selectedSimTranche + ADHESION_FEE);
+
+      // Config Sync URL
+      document.getElementById('sync-webapp-url').value = appConfig.syncUrl || '';
+      updateGeneratedShareLink();
+    }
+
+    function saveSyncUrl() {
+      const val = document.getElementById('sync-webapp-url').value.trim();
+      appConfig.syncUrl = val;
+      saveConfig();
+      updateGeneratedShareLink();
+      showToast('URL de synchronisation enregistrée !');
+    }
+
+    function updateGeneratedShareLink() {
+      const base = window.location.origin + window.location.pathname;
+      const fullLink = appConfig.syncUrl ? `${base}?syncUrl=${encodeURIComponent(appConfig.syncUrl)}` : base;
+      document.getElementById('generated-agent-link').value = fullLink;
+    }
+
+    function copyAgentConfigLink() {
+      const input = document.getElementById('generated-agent-link');
+      input.select();
+      document.execCommand('copy');
+      showToast('Lien pré-configuré copié ! Envoyez-le aux agents sur WhatsApp.');
+    }
+
+    function copyAppsScriptCode() {
+      const code = document.getElementById('apps-script-code').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Code Google Apps Script copié dans le presse-papiers !');
+    }
+
+    function updateSupervisorPin() {
+      const val = document.getElementById('new-sup-pin').value.trim();
+      if (val.length < 4) {
+        showToast('Le code PIN doit contenir au moins 4 caractères.', 'error');
+        return;
+      }
+      appConfig.supervisorPin = val;
+      saveConfig();
+      document.getElementById('new-sup-pin').value = '';
+      showToast('Nouveau code PIN Superviseur enregistré');
+    }
+
+    function exportCSV() {
+      const list = getFilteredProspects();
+      const headers = [
+        'ID', 'Agent', 'Zone', 'Entreprise / Nom', 'Secteur', 'Régime Juridique',
+        'Quartier / Commune', 'Contact', 'Téléphone', 'Origine', 'Statut',
+        'Prochaine Relance', 'Cotisation Mensuelle (FCFA)', 'Notes', 'Dernière MAJ'
+      ];
+      const rows = list.map(p => [
+        p.id, p.agent, p.zone, p.nom, p.secteur, p.regime,
+        p.quartier, p.contact, p.tel, p.source, p.statut,
+        p.relance, p.cotisation, p.notes, p.updatedAt
+      ]);
+      const csv = '\ufeff' + [headers, ...rows]
+        .map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const suffix = currentProfile?.role === 'supervisor' ? 'Consolide_CGC' : (currentProfile?.agentName || 'Agent').replace(/\s+/g, '_');
+      a.download = `Prospection_CGC_${suffix}_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Export CSV Excel téléchargé');
+    }
+
+    // =========================================================================
+    // 12. NAVIGATION PAR ONGLETS, THÈME & TOASTS
+    // =========================================================================
+    function switchTab(tabName) {
+      ['pipeline', 'team', 'guide', 'sync'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-[#14213d] text-white dark:bg-[#e9a820] dark:text-[#14213d]'
+          : 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+      if (tabName === 'team') renderTeamPerformance();
+      if (tabName === 'guide') populateGuideProspectSelect();
+      if (tabName === 'sync') renderSimulatorAndConfig();
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const isDark = saved === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-sun text-[#e9a820]' : 'fa-solid fa-moon';
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-sun text-[#e9a820]' : 'fa-solid fa-moon';
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'info' ? 'bg-[#14213d] text-white border border-[#e9a820]/40' : 'bg-[#1b7f4b] text-white';
+      const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+      toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 pointer-events-auto animate-fade`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function renderAll() {
+      renderPipeline();
+      renderTeamPerformance();
+      renderGuideSteps();
+      renderSimulatorAndConfig();
+    }
+
+    // =========================================================================
+    // 13. INITIALISATION AU DÉMARRAGE
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      initOfflinePWA();
+      loadStorage();
+
+      if (!currentProfile) {
+        openProfileGate();
+      } else {
+        applyProfileUI();
+        renderAll();
+      }
+    });
+  </script>
+</body>
+</html>
